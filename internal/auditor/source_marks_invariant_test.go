@@ -78,6 +78,7 @@ var unmarkedChanges = map[string][]string{
 		`writes_without_assignment.php App\Playlists\Library::setAllPlayed`,
 		`writes_without_assignment.php App\Playlists\Library::setAllArchived`,
 		`destructuring_by_value.php App\Greenhouse\Greenhouse::setAllWatered`,
+		`destructuring_property_targets.php App\Harbor\Harbor::setEachMoored`,
 	},
 	"an object a property holds, changed through a local that an assignment or a destructuring by value filled": {
 		`destructuring_by_value.php App\Greenhouse\Greenhouse::setFirstWatered`,
@@ -89,6 +90,14 @@ var unmarkedChanges = map[string][]string{
 		`destructuring_by_value.php App\Greenhouse\Greenhouse::setSeedlingWatered`,
 		`destructuring_by_value.php App\Greenhouse\Greenhouse::setCopyWatered`,
 		`destructuring_by_value.php App\Greenhouse\Greenhouse::setLeadWatered`,
+		`destructuring_property_targets.php App\Harbor\Harbor::setFirstMoored`,
+		`destructuring_property_targets.php App\Harbor\Harbor::setFrontMoored`,
+		`destructuring_property_targets.php App\Harbor\Harbor::setSecondMoored`,
+		`destructuring_property_targets.php App\Harbor\Harbor::setPlannedMoored`,
+		`destructuring_property_targets.php App\Harbor\Harbor::setNestedMoored`,
+		`destructuring_property_targets.php App\Harbor\Harbor::setFirstCrewed`,
+		`destructuring_property_targets.php App\Harbor\Harbor::setTakenOutMoored`,
+		`destructuring_property_targets.php App\Harbor\Harbor::setFleetMoored`,
 	},
 	"a mutator called on the DateTime an own method returns": {
 		`stateless_dependency_calls.php App\Stateless\ExpiryClock::setClosingTime`,

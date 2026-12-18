@@ -117,6 +117,8 @@ An object a property holds is not the property. If you take it out into a local 
 
 An entry written through the local (`$item[] = $line`) counts too, because igor cannot tell an array, which PHP copies, from an `ArrayAccess` object, which it does not. Giving the local another value (`$item = null`) changes nothing. An object taken the same way out of a parameter is a change to that parameter, which matters when the caller passed its own state.
 
+A destructuring that writes a property or an entry counts as the plain assignment does. `[$item->active, $item->label] = $row` through such a local makes the method count as changing state, like `$item->active = false`. `[$person->first, $person->last] = explode(' ', $name, 2)` is a change to the `$person` parameter. A property of an object the method built (`$fresh = new Item()`) and an entry of an array parameter passed by value (`[$options['tmp']] = [1]`) change nothing shared.
+
 ### Stale Request Dependency (`StaleDependency`)
 
 **Impact:** 🔴 Critical

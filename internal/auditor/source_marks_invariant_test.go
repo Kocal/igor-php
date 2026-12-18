@@ -77,6 +77,18 @@ var unmarkedChanges = map[string][]string{
 	"an object a property holds, written through the variable of a foreach or of an array_walk() closure": {
 		`writes_without_assignment.php App\Playlists\Library::setAllPlayed`,
 		`writes_without_assignment.php App\Playlists\Library::setAllArchived`,
+		`destructuring_by_value.php App\Greenhouse\Greenhouse::setAllWatered`,
+	},
+	"an object a property holds, changed through a local that an assignment or a destructuring by value filled": {
+		`destructuring_by_value.php App\Greenhouse\Greenhouse::setFirstWatered`,
+		`destructuring_by_value.php App\Greenhouse\Greenhouse::setFrontWatered`,
+		`destructuring_by_value.php App\Greenhouse\Greenhouse::setFrontSoaked`,
+		`destructuring_by_value.php App\Greenhouse\Greenhouse::setSecondWatered`,
+		`destructuring_by_value.php App\Greenhouse\Greenhouse::setFernWatered`,
+		`destructuring_by_value.php App\Greenhouse\Greenhouse::setBenchWatered`,
+		`destructuring_by_value.php App\Greenhouse\Greenhouse::setSeedlingWatered`,
+		`destructuring_by_value.php App\Greenhouse\Greenhouse::setCopyWatered`,
+		`destructuring_by_value.php App\Greenhouse\Greenhouse::setLeadWatered`,
 	},
 	"a mutator called on the DateTime an own method returns": {
 		`stateless_dependency_calls.php App\Stateless\ExpiryClock::setClosingTime`,

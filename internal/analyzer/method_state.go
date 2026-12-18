@@ -532,7 +532,6 @@ func (s *stateSummarizer) bindWalked(call *sitter.Node) {
 }
 
 func (s *stateSummarizer) assignment(n *sitter.Node) bool {
-	v := s.v
 	left := n.ChildByFieldName("left")
 	if left == nil {
 		return false
@@ -540,7 +539,13 @@ func (s *stateSummarizer) assignment(n *sitter.Node) bool {
 	if s.writesState(left) {
 		return true
 	}
-	right := n.ChildByFieldName("right")
+	s.hold(n, left, n.ChildByFieldName("right"))
+	return false
+}
+
+// hold records what the target left of the assignment n holds once it is given right.
+func (s *stateSummarizer) hold(n, left, right *sitter.Node) {
+	v := s.v
 	if left.Kind() == "variable_name" {
 		name := v.getContent(left)
 		if right != nil && right.Kind() == "variable_name" && (v.getContent(right) == "$this" || s.self[v.getContent(right)]) {
@@ -569,12 +574,94 @@ func (s *stateSummarizer) assignment(n *sitter.Node) bool {
 		// $entries['first'] = $index: a change through $entries is a change to the parameter
 		s.alias(name, s.paramIndexes(right))
 	} else if left.Kind() == "list_literal" {
-		// [$session, $palette] = $pair: either local now holds whatever the pair held
-		s.distrust(left)
+		s.holdDestructured(n, left, right)
 	} else if !s.copiesParam(left) {
 		s.mutateParam(rootVariable(v, left))
 	}
-	return false
+}
+
+// holdDestructured records what the locals a destructuring fills by value hold. Given an array
+// literal, each one holds its own element ([$lead, $spare] = [$this->lead, new Planter()]). Given
+// anything else, each one may hold whatever that value holds: [$item] = $this->items copies the
+// handle of an object, not the object, as foreach does for its variable.
+func (s *stateSummarizer) holdDestructured(n, list, right *sitter.Node) {
+	if slots, values, ok := s.pairedByPosition(list, right); ok {
+		for i, target := range slots {
+			switch {
+			case target == nil:
+			case i < len(values) && (target.Kind() == "variable_name" || target.Kind() == "list_literal"):
+				s.hold(n, target, values[i])
+			default:
+				s.distrust(target)
+			}
+		}
+		return
+	}
+	// [$session, $palette] = $pair: either local now holds whatever the pair held
+	s.distrust(list)
+	s.holdEach(list, s.holdsOwnState(right), s.paramIndexes(right))
+}
+
+// pairedByPosition matches the elements of a destructuring with those of the array literal it is
+// given, by position. It gives up on a keyed form, on a spread or a reference in the literal, and
+// on a literal that reads a variable the destructuring fills ([$a, $b] = [$b, $a]): PHP builds
+// the whole literal before it fills the first one.
+func (s *stateSummarizer) pairedByPosition(list, value *sitter.Node) (slots, values []*sitter.Node, ok bool) {
+	if value == nil || value.Kind() != "array_creation_expression" {
+		return nil, nil, false
+	}
+	slots, keyed := listSlots(list)
+	if keyed {
+		return nil, nil, false
+	}
+	for i := uint(0); i < value.NamedChildCount(); i++ {
+		element := value.NamedChild(i)
+		if element.NamedChildCount() != 1 {
+			return nil, nil, false
+		}
+		switch element.NamedChild(0).Kind() {
+		case "variadic_unpacking", "by_ref":
+			return nil, nil, false
+		}
+		values = append(values, element.NamedChild(0))
+	}
+	filled, read := map[string]bool{}, map[string]bool{}
+	variableNames(s.v, list, filled)
+	variableNames(s.v, value, read)
+	for name := range filled {
+		if read[name] {
+			return nil, nil, false
+		}
+	}
+	return slots, values, true
+}
+
+// variableNames collects the names of the variables under n.
+func variableNames(v *PHPVisitor, n *sitter.Node, into map[string]bool) {
+	if n.Kind() == "variable_name" {
+		into[v.getContent(n)] = true
+		return
+	}
+	for i := uint(0); i < n.ChildCount(); i++ {
+		variableNames(v, n.Child(i), into)
+	}
+}
+
+// holdEach follows each local a destructuring fills by value, through the destructurings it
+// nests. shared says the destructured value holds the object's own state, params which parameters
+// it holds.
+func (s *stateSummarizer) holdEach(list *sitter.Node, shared bool, params []int) {
+	for _, target := range destructuringTargets(list) {
+		switch target.Kind() {
+		case "list_literal":
+			s.holdEach(target, shared, params)
+		case "variable_name":
+			name := s.v.getContent(target)
+			s.alias(name, params)
+			s.tainted[name] = s.tainted[name] || shared
+			s.opaque[name] = true
+		}
+	}
 }
 
 // holdSafeObject notes whether the local name is still only ever assigned an object of a safe
